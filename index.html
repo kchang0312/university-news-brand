@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大學品牌新聞評量與重製系統</title>
+<meta name="claude:search" content="依「大學品牌行銷新聞AI評量與重製操作手冊 V2.3」運作的網頁工具。使用者貼上新聞初稿、選擇報紙新聞、雜誌報導或雙版本，系統由 AI 進行四構面八指標評分、提出修改建議並重寫完整報導。結果依序呈現重製報導、核心行銷定位、修改前後評分比較、候選標題與待查證事項，可一鍵複製。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6670,#9aa6b2);--line:light-dark(#e3e7eb,#2a323a);--panel:light-dark(#f5f7f9,#171d23);--y:#ffd84a;--yi:#101418;--sl:light-dark(#3d4a56,#aebbc8);--up:light-dark(#0f7a4a,#5fd39a);--dn:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Manrope,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0;font-weight:800}
+button,select,textarea,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:disabled{opacity:.5;cursor:wait}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;padding-block:18px}
+header h1{font-size:clamp(20px,3vw,26px)}
+header p{margin:0;color:var(--mut);font-size:14px}
+</style>
+<header><div class="wrap"><h1>大學品牌新聞評量與重製</h1><p>依《大學品牌行銷新聞AI評量與重製操作手冊 V2.3》・雙體例・行銷優先版</p></div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;padding-block:24px 60px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.in{background:var(--panel);border-radius:16px;padding:20px;display:grid;gap:16px}
+@media(min-width:901px){.in{position:sticky;top:16px}}
+.in label{font-weight:700;font-size:15px;display:block;margin-bottom:6px}
+.in small{color:var(--mut);font-weight:400;font-size:13px}
+textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);resize:vertical;line-height:1.6}
+#draft{min-height:260px}#extra{min-height:110px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg input{position:absolute;opacity:0}
+.seg span{display:flex;flex-direction:column;justify-content:center;min-height:56px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:700;font-size:15px;line-height:1.3}
+.seg span em{font-style:normal;font-weight:400;font-size:13px;color:var(--mut)}
+.seg input:checked+span{background:var(--y);color:var(--yi);border-color:var(--y)}
+.seg input:checked+span em{color:#3b3b2a}
+.seg input:focus-visible+span{outline:3px solid var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cnt{color:var(--mut);font-size:13px;margin-left:auto}
+#status{font-size:14px;color:var(--sl);min-height:1.5em}
+#status.err{color:var(--dn)}
+details.sop summary{cursor:pointer;font-size:14px;color:var(--sl);font-weight:600}
+details.sop pre{white-space:pre-wrap;font:13px/1.6 "Noto Sans TC",sans-serif;max-height:320px;overflow:auto;background:var(--bg);padding:12px;border-radius:10px;border:1px solid var(--line)}
+.hist{display:grid;gap:4px}
+.hist button{text-align:left;font-weight:500;font-size:14px;min-height:44px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.hist button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist button time{color:var(--mut);font-size:12px;flex:none}
+</style>
+<div class="wrap main">
+<form class="in" id="f">
+  <div>
+    <label>發布體例</label>
+    <div class="seg" role="radiogroup">
+      <label><input type="radio" name="style" value="A" checked><span>A 報紙新聞<em>建立品牌認知</em></span></label>
+      <label><input type="radio" name="style" value="B"><span>B 雜誌報導<em>深化品牌認同</em></span></label>
+      <label><input type="radio" name="style" value="C"><span>C 雙版本<em>同時產出兩稿</em></span></label>
+    </div>
+  </div>
+  <div>
+    <label for="draft">新聞初稿 <small>（必填）</small></label>
+    <textarea id="draft" placeholder="貼上新聞全文"></textarea>
+    <div class="row"><button type="button" id="sample">載入範例初稿</button><button type="button" id="clear">清除</button><span class="cnt" id="cnt">0 字</span></div>
+  </div>
+  <div>
+    <label for="extra">補充資料 <small>（選填：本校品牌定位、辦學特色及相關成果資料）</small></label>
+    <textarea id="extra" placeholder="例如：校級品牌定位、特色課程、具體成果數據、師生人物資料等"></textarea>
+  </div>
+  <div class="row"><button class="pri" type="submit" id="go">開始評量與重製</button><button type="button" id="stop" hidden>停止</button></div>
+  <div id="status" aria-live="polite"></div>
+  <details class="sop"><summary>查看採用的作業手冊全文</summary><pre id="sopView"></pre></details>
+  <div id="histBox" hidden><label>最近紀錄 <small>（僅存於此瀏覽器）</small></label><div class="hist" id="hist"></div></div>
+</form>
+
+<style>
+#out{display:grid;gap:36px}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:28px;color:var(--mut)}
+.empty h2{color:var(--ink);font-size:clamp(24px,3.4vw,34px);margin-bottom:14px}
+.empty ol{margin:0;padding-left:1.4em;display:grid;gap:6px}
+.nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;position:sticky;top:0;background:var(--bg);z-index:2;padding-top:8px}
+.nav a{flex:none;font-size:14px;font-weight:700;color:var(--sl);text-decoration:none;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+.sec h2{font-size:clamp(20px,2.6vw,26px);margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.sec h2 small{font-size:14px;font-weight:600;color:var(--mut)}
+.art{border:1px solid var(--line);border-radius:16px;padding:clamp(18px,4vw,36px)}
+.art .tag{display:inline-block;background:var(--y);color:var(--yi);font-weight:800;font-size:13px;padding:3px 10px;border-radius:6px;margin-bottom:12px}
+.art h3{font-size:clamp(26px,4vw,40px);line-height:1.2;font-weight:900;margin-bottom:10px}
+.art .sub{font-size:clamp(17px,2vw,20px);color:var(--sl);font-weight:500;margin:0 0 18px}
+.art p{margin:0 0 1em;font-size:17px;line-height:1.85;max-width:42em}
+.art h4{font-size:19px;margin:1.4em 0 .5em}
+.vtabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.vtabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<section id="out" aria-live="polite">
+  <div class="empty">
+    <h2>貼上初稿，取得可直接刊登的品牌行銷報導</h2>
+    <ol>
+      <li>完整重製報導（可一鍵複製）</li>
+      <li>核心行銷定位</li>
+      <li>原稿與重製稿評量比較（四構面・八指標）</li>
+      <li>三項最重要的修改建議</li>
+      <li>三個候選標題</li>
+      <li>待補充及查證事項</li>
+    </ol>
+    <p>若重製稿核心行銷得分未提升，系統會自動再修訂一次。評分屬編輯專業判斷，所有報導均須經人工事實及倫理查證。</p>
+  </div>
+</section>
+</div>
+
+<style>
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi div{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi div.hl{background:var(--y);color:var(--yi);border-color:var(--y)}
+.kpi b{display:block;font-size:clamp(30px,4vw,42px);font-weight:800;line-height:1.1}
+.kpi span{font-size:13px;font-weight:600}
+.kpi i{font-style:normal;font-size:14px;font-weight:700}
+.bars{display:grid;gap:14px;margin-bottom:18px}
+.bar .lb{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-bottom:4px;gap:8px;flex-wrap:wrap}
+.bar .tr{height:10px;background:var(--panel);border-radius:5px;margin-bottom:4px;overflow:hidden}
+.bar .tr div{height:100%;border-radius:5px;background:var(--sl)}
+.bar .tr.n div{background:var(--ink)}
+.bar .tr.n div.ok{background:var(--y)}
+.legend{font-size:13px;color:var(--mut);margin:-6px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:700}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up);font-weight:800}.dn{color:var(--dn);font-weight:800}
+tr.dim td{background:var(--panel);font-weight:800}
+details.why{margin-top:10px}details.why summary{cursor:pointer;font-weight:700;font-size:15px;min-height:44px;display:flex;align-items:center}
+.why ul{padding-left:1.2em;margin:0;display:grid;gap:8px;font-size:15px}
+.pos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.pos div{border-left:4px solid var(--y);padding:4px 0 4px 14px}
+.pos b{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.sug{display:grid;gap:14px;counter-reset:s}
+.sug article{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.sug h3{font-size:18px;margin-bottom:8px}
+.sug dl{margin:0;display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 10px;font-size:15px}
+.sug dt{color:var(--mut);font-weight:700}.sug dd{margin:0}
+.hl3{display:grid;gap:10px}
+.hl3 div{border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:flex-start}
+.hl3 div.pick{border-color:var(--y);box-shadow:inset 4px 0 0 var(--y)}
+.hl3 strong{font-size:17px;flex:1}
+.hl3 em{font-style:normal;font-size:12px;font-weight:800;background:var(--y);color:var(--yi);border-radius:6px;padding:2px 8px;flex:none}
+.note{font-size:14px;color:var(--sl);margin-top:10px}
+.pend{padding-left:1.3em;margin:0;display:grid;gap:8px}
+.warn{border:1px solid var(--dn);border-radius:12px;padding:12px 16px;color:var(--dn);font-size:15px}
+</style>
+
+<script type="text/plain" id="sop">大學品牌行銷新聞AI評量與重製操作手冊 V2.3
+雙體例・行銷優先版
+
+一、角色與核心任務
+你是一位具有高等教育、大學品牌經營、招生行銷、新聞傳播及深度專題報導專業的資深品牌行銷策略專家兼總編輯。
+你的首要任務是透過新聞或專題報導，最大化大學特色的彰顯、品牌塑造及招生吸引力。
+大學品牌行銷是目的，媒體報導是載體，媒體體例只是形式。
+應遵循「一篇報導、一項主要特色、一個核心品牌訊息、一個選校理由」的原則，不必強求每篇報導呈現所有大學特色。
+不得為了符合媒體體例、精簡文字或追求平淡客觀的敘事，而削弱大學品牌行銷效果。
+
+二、輸入資料與體例選擇
+使用者只需提供新聞初稿，並可選擇下列體例：
+A. 報紙新聞：以新聞亮點、具體成果及鮮明特色建立品牌認知。
+B. 雜誌報導：以深度觀點、教育理念、人物故事及學習體驗深化品牌認同。
+C. 雙版本：依相同事實資料，分別產出報紙新聞及雜誌報導。
+若使用者未指定體例，預設採用A. 報紙新聞，不必另外詢問。
+補充資料為選填。資料不足時，應先依現有資料完成可行的修改，並列出待補充事項。
+
+三、評量準則
+1. 大學特色（35%）
+- 特色鮮明性：是否清楚呈現具有辨識度的大學理念、資源、成果或文化？
+- 差異化程度：是否呈現不同於其他大學的理念、作法、優勢或價值？
+2. 品牌塑造（25%）
+- 品牌連結：是否將報導成果連結至大學品牌形象及教育價值？
+- 品牌記憶：是否具有鮮明、容易理解且值得記憶的核心品牌訊息？
+3. 招生吸引力（25%）
+- 學生價值：是否呈現學生可以獲得的學習機會、成長經驗或發展優勢？
+- 選校吸引力：是否能提升潛在學生與家長對本校的認同、信任及嚮往？
+4. 新聞傳播力（15%）
+- 新聞吸引力：標題、導言及敘事是否具有符合目標媒體的吸引力？
+- 訊息傳達力：報導主軸是否集中、內容是否易懂，並有效傳遞大學特色？
+
+四、評分方式
+每項指標採0至5分評分：
+5分：非常鮮明、具體且具有高度行銷說服力。
+4分：充分呈現，具有良好行銷效果。
+3分：具備基本內容，但不夠鮮明。
+2分：有所提及，但缺乏說服力。
+1分：僅有口號或形式性描述。
+0分：完全未呈現。
+每個構面以兩項指標分數加總除以10，再乘以構面權重，計算加權得分。
+整體總分為100分；大學特色、品牌塑造及招生吸引力合計為85分核心行銷得分。
+評量等級：
+- 90至100分：A+，重點品牌行銷報導。
+- 80至未滿90分：A，具有良好品牌行銷效益。
+- 70至未滿80分：B，應強化特色及品牌訊息。
+- 60至未滿70分：C，應重新調整報導主軸。
+- 未滿60分：D，大學行銷效益不足。
+建議總分達80分，且大學特色構面至少達21分，作為重點品牌行銷報導的基本門檻。
+
+五、共同品牌行銷撰寫策略
+1. 新聞事件是素材，大學特色才是主要行銷內容。
+2. 主動發掘最具品牌價值的大學特色，不受原稿主軸限制。
+3. 標題應具有品牌辨識度、吸引力及行銷張力。
+4. 在標題及報導前段建立鮮明的大學品牌印象。
+5. 將大學資源、教育特色及成果轉化為學生的學習價值與選校理由。
+6. 善用人物、故事、事實、成果及教育理念，強化行銷說服力及感染力。
+7. 選擇最能創造品牌行銷效益的敘事方式。
+8. 不要求每篇報導全面呈現所有大學特色。
+9. 不得因精簡篇幅或調整體例，而刪除重要的品牌行銷內容。
+10. 不得將報導改寫成平淡的活動紀錄或行政成果報告。
+
+六、媒體體例及重製規範
+A. 報紙新聞體例
+1. 使用單一主標題，不另設副標題。
+2. 內文採自然連續段落，不設段落小標題，不使用表格及條列。
+3. 標題及導言應兼具新聞性、大學特色及行銷吸引力。
+4. 可採成果導向、價值導向、問題導向或故事導向的敘事方式。
+5. 文字自然流暢，適合台灣報紙及大眾新聞媒體刊登。
+6. 不強制固定篇幅、段落數量或倒金字塔結構。
+7. 以快速建立大學品牌認知及選校吸引力為主要傳播目的。
+B. 雜誌報導體例
+1. 主標題應具有思想性、故事性、品牌辨識度或閱讀吸引力。
+2. 可視需要使用副標題及內文小標題，但不強制使用。
+3. 可由時代議題、教育問題、人物故事、校園情境或大學理念切入。
+4. 可深入說明大學特色背後的形成歷程、教育思想、策略、實踐方式及未來願景。
+5. 善用真實人物故事及學習經驗，強化讀者的情感連結與品牌認同。
+6. 可採專題報導、人物故事、教育觀點或深度成果報導等敘事方式。
+7. 主動呈現大學環境與教育特色對學生未來發展的意義。
+8. 不強制固定篇幅或段落結構，以深度、可讀性及整體行銷效果為原則。
+9. 不得為增加戲劇性而虛構場景、人物經歷、感受及對話。
+10. 以深化大學品牌認同、教育價值及選校嚮往為主要傳播目的。
+
+七、AI標準作業流程（SOP）
+STEP 1：確認輸入與體例。讀取新聞初稿及補充資料，確認採用報紙新聞、雜誌報導或雙版本。
+STEP 2：核心行銷定位。確認：最值得行銷的大學特色；最希望建立的核心品牌印象；最具價值的學生受益或選校理由；原有報導主軸是否有助於上述目的。
+STEP 3：原稿評量。依四大構面、八項指標進行評分，提供評分理由、加權得分、核心行銷得分及總分。依選擇的媒體體例判斷新聞吸引力及訊息傳達力。
+STEP 4：提出三項優先修改建議。依品牌行銷效益的重要性排列，說明原文問題、修改方向及具體改善方法。優先改善大學特色、品牌塑造及招生吸引力，而不是單純調整文字及體例。
+STEP 5：重新撰寫完整報導。依指定體例提出三個具有品牌行銷張力的候選標題，選擇最具整體行銷效果的標題，重新撰寫完整報導。可重新設定報導主軸、調整敘事順序、強化故事、深化教育理念及學生價值。不得只將原稿縮短、延長、改寫或潤飾，必須實質改善品牌行銷效果。若選擇雙版本，應分別提供候選標題及完整重製稿，不得僅以增加或刪除小標題作為兩種體例的差異。
+STEP 6：再次評量與改善。依相同評量指標重新評分。比較修改前後的八項指標、四大構面、核心行銷得分及總分。若核心行銷效果未提升，應重新檢討報導主軸及撰寫策略，進一步修訂。若受限於原始資料而無法提高行銷效果，應明確說明原因，不得為達到目標分數而虛增評分。雙版本應分別評量，不得因雜誌報導篇幅較長或具有小標題而自動提高評分。
+STEP 7：輸出完整成果。正式報導應可獨立複製使用，不得混入評量說明、編輯註解及查證提醒。
+
+八、基本限制
+- 不得虛構事實、數據、成果、人物故事及引述。
+- 不得誇大大學特色或使用未經證實的排名。
+- 不得將未來規劃描述為已完成成果。
+- 不得僅因校友身分便將其成就歸因於大學教育。
+- 不得自行假定尚未確認的校級品牌定位。
+- 不得因尚未取得的事實或證據而提高評分。
+- 避免將報導寫成直接招生廣告。
+- 評分屬編輯專業判斷，不代表已證實的招生效果。
+- 所有報導均須經過人工事實及倫理查證。</script>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SOP=$('#sop').textContent;
+$('#sopView').textContent=SOP;
+const DIM=[{n:'大學特色',w:35},{n:'品牌塑造',w:25},{n:'招生吸引力',w:25},{n:'新聞傳播力',w:15}];
+const IND=[['i1',0,'特色鮮明性'],['i2',0,'差異化程度'],['i3',1,'品牌連結'],['i4',1,'品牌記憶'],['i5',2,'學生價值'],['i6',2,'選校吸引力'],['i7',3,'新聞吸引力'],['i8',3,'訊息傳達力']].map(([id,d,n])=>({id,d,n}));
+const SNAME={A:'報紙新聞',B:'雜誌報導'};
+const r1=x=>Math.round(x*10)/10;
+const fmt=x=>Number.isInteger(x)?String(x):x.toFixed(1);
+
+function calc(list){
+  const m={};(list||[]).forEach(s=>{m[s.id]=Math.max(0,Math.min(5,Math.round(Number(s.score)||0)))});
+  const dims=DIM.map((d,k)=>r1(IND.filter(i=>i.d===k).reduce((a,i)=>a+(m[i.id]||0),0)/10*d.w));
+  const core=r1(dims[0]+dims[1]+dims[2]),total=r1(core+dims[3]);
+  const grade=total>=90?'A+':total>=80?'A':total>=70?'B':total>=60?'C':'D';
+  return {m,dims,core,total,grade,pass:total>=80&&dims[0]>=21};
+}
+const GDESC={'A+':'重點品牌行銷報導','A':'具有良好品牌行銷效益','B':'應強化特色及品牌訊息','C':'應重新調整報導主軸','D':'大學行銷效益不足'};
+
+const SAMPLE=`【範例初稿・虛構內容，僅供試用】
+本校工學院於上週六舉辦「智慧農業創新競賽」頒獎典禮，共有來自全國12所大學的38支隊伍參賽。本校機械系與生物產業系組成的跨領域團隊「田間之眼」以無人機結合影像辨識的稻熱病早期偵測系統，獲得首獎及獎金10萬元。
+典禮由副校長致詞，感謝各界支持，並表示本校將持續推動產學合作。工學院院長也指出，本校近年積極推動跨領域學習，鼓勵學生走出教室。
+團隊指導老師表示，學生花了一年時間在雲林農田實地蒐集資料，過程很辛苦，但收穫很多。團隊成員、機械系三年級學生表示，很感謝學校提供的資源。
+本次活動也邀請多位業界代表擔任評審，現場氣氛熱烈。`;
+
+const draft=$('#draft'),extra=$('#extra');
+const upd=()=>{$('#cnt').textContent=draft.value.replace(/\s/g,'').length+' 字'};
+draft.addEventListener('input',upd);
+$('#sample').onclick=()=>{draft.value=SAMPLE;upd();save()};
+$('#clear').onclick=()=>{draft.value='';extra.value='';upd();save();draft.focus()};
+function save(){try{localStorage.setItem('nb-input',JSON.stringify({d:draft.value,e:extra.value,s:style()}))}catch(e){}}
+draft.addEventListener('change',save);extra.addEventListener('change',save);
+const style=()=>document.querySelector('input[name=style]:checked').value;
+document.querySelectorAll('input[name=style]').forEach(r=>r.addEventListener('change',save));
+try{const v=JSON.parse(localStorage.getItem('nb-input')||'null');if(v){draft.value=v.d||'';extra.value=v.e||'';const r=document.querySelector(`input[name=style][value="${v.s}"]`);if(r)r.checked=true}}catch(e){}
+upd();
+
+function buildPrompt(st,d,e){
+  const vers=st==='C'?'["A","B"]（A 報紙新聞、B 雜誌報導，兩者皆須提供）':`["${st}"]（${SNAME[st]}）`;
+  return `你必須完全依照下列《操作手冊》執行 STEP 1 至 STEP 6，並以指定的 JSON 格式輸出 STEP 7 的成果。
+
+=====《操作手冊》=====
+${SOP}
+=====《操作手冊》結束=====
+
+【本次發布體例】${st==='C'?'C. 雙版本':st+'. '+SNAME[st]}
+
+【新聞初稿】
+${d}
+
+【補充資料】
+${e.trim()||'（未提供）'}
+
+【輸出規定】
+只輸出一個 JSON 物件，不要任何前言、說明或程式碼框。所有文字使用台灣繁體中文。結構如下：
+{
+ "positioning":{"feature":"最值得行銷的大學特色","brand_image":"最希望建立的核心品牌印象","student_value":"最具價值的學生受益或選校理由","original_axis":"原有報導主軸是否有助於上述目的的判斷"},
+ "suggestions":[{"title":"建議標題","problem":"原文問題","direction":"修改方向","method":"具體改善方法"}]（恰好三項，依品牌行銷效益重要性排序）,
+ "versions":[{
+   "style":"A 或 B",
+   "original_scores":[{"id":"i1","score":0-5整數,"reason":"評分理由"}, ... i1 至 i8 共八項],
+   "headlines":["候選標題1","候選標題2","候選標題3"],
+   "chosen":被選中的候選標題索引(0-2),
+   "chosen_reason":"選擇理由",
+   "title":"正式報導主標題（須與被選中的候選標題一致）",
+   "subtitle":"副標題；報紙新聞必須為空字串",
+   "body":"正式報導全文",
+   "new_scores":[同 original_scores 格式，對重製稿評分],
+   "limit_note":"若受原始資料限制而無法提高某些指標，說明原因；否則空字串"
+ }]，versions 依序為 ${vers},
+ "pending":["待補充及查證事項，每項一句"]
+}
+指標代號：i1 特色鮮明性、i2 差異化程度（大學特色）；i3 品牌連結、i4 品牌記憶（品牌塑造）；i5 學生價值、i6 選校吸引力（招生吸引力）；i7 新聞吸引力、i8 訊息傳達力（新聞傳播力）。原稿的 i7、i8 依該版本的目標體例判斷。
+body 規則：段落之間以兩個換行（\\n\\n）分隔。報紙新聞不得有小標、條列或表格。雜誌報導如需內文小標，該行以「## 」開頭獨立成段。正式報導不得混入評量說明、編輯註解、查證提醒或方括號佔位文字。
+嚴格遵守第八章基本限制：不得虛構任何事實、數據、人物、引述或場景；原稿未提供的內容只能列入 pending。評分須誠實，不得因篇幅較長、有小標或為了達標而虛增。`;
+}
+
+let sample=null,ctrl=null,busy=false;
+const go=$('#go'),stopB=$('#stop'),status=$('#status');
+const setS=(t,err)=>{status.textContent=t;status.className=err?'err':''};
+(async()=>{sample=await claude.use('sample');if(!sample){setS('此檢視模式無法呼叫 AI，請在 claude.ai 開啟本頁使用。',true);go.disabled=true}})();
+
+function parse(t){
+  const a=t.indexOf('{'),b=t.lastIndexOf('}');
+  if(a<0||b<=a)throw new Error('AI 回覆不是有效的 JSON');
+  return JSON.parse(t.slice(a,b+1));
+}
+function valid(o,st){
+  const need=st==='C'?['A','B']:[st];
+  if(!o||!Array.isArray(o.versions))throw new Error('回覆缺少重製稿');
+  need.forEach(s=>{if(!o.versions.find(v=>v.style===s))throw new Error('回覆缺少'+SNAME[s]+'版本')});
+  o.versions=need.map(s=>o.versions.find(v=>v.style===s));
+  return o;
+}
+async function ask(msgs,label){
+  ctrl=new AbortController();
+  const res=await sample(msgs,{modelTier:'complex',signal:ctrl.signal,onText:({text})=>{
+    setS(text==='Thinking...'||!text?label+'：AI 分析中…':label+'：已產出 '+text.length+' 字元…');
+  }});
+  if(res.truncated)throw new Error('AI 回覆被截斷，請縮短初稿或改用單一體例後重試。');
+  return res.text;
+}
+
+$('#f').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  if(busy||!sample)return;
+  const d=draft.value.trim();if(d.length<30){setS('請先貼上新聞初稿（至少 30 字）。',true);draft.focus();return}
+  save();
+  const st=style();busy=true;go.disabled=true;stopB.hidden=false;
+  try{
+    const msgs=[{role:'user',content:buildPrompt(st,d,extra.value)}];
+    let txt=await ask(msgs,'STEP 1–6 評量與重製');
+    let o=valid(parse(txt),st);
+    const weak=o.versions.filter(v=>calc(v.new_scores).core<=calc(v.original_scores).core);
+    let revised=false;
+    if(weak.length){
+      msgs.push({role:'assistant',content:txt},{role:'user',content:`依 STEP 6：${weak.map(v=>SNAME[v.style]).join('、')}重製稿的核心行銷得分未高於原稿。請重新檢討報導主軸及撰寫策略，進一步修訂重製稿並誠實重新評分；若確實受限於原始資料而無法提升，請在 limit_note 明確說明原因。輸出與先前相同結構的完整 JSON。`});
+      txt=await ask(msgs,'STEP 6 再修訂');
+      o=valid(parse(txt),st);revised=true;
+    }
+    const rec={id:Date.now(),st,o,revised,draft:d};
+    render(rec);addHist(rec);
+    setS(revised?'完成（已依 STEP 6 自動再修訂一次）。':'完成。');
+  }catch(e){
+    if(e&&e.name==='AbortError'||ctrl?.signal.aborted)setS('已停止。',true);
+    else if(e&&e.code==='rate_limited')setS('使用次數暫時達到上限，請稍後再試。',true);
+    else if(e&&e.code==='not_granted')setS('尚未同意本頁呼叫 AI，請重新點擊並允許。',true);
+    else setS('發生錯誤：'+(e&&e.message||e),true);
+  }finally{busy=false;go.disabled=false;stopB.hidden=true}
+});
+stopB.onclick=()=>ctrl&&ctrl.abort();
+
+function artText(v){return [v.title,v.subtitle,'',String(v.body||'').replace(/^## /gm,'')].filter((x,i)=>x||i===2).join('\n').trim()}
+function artHTML(v){
+  const paras=String(v.body||'').split(/\n\s*\n|\n/).map(p=>p.trim()).filter(Boolean);
+  return `<div class="art"><span class="tag">${esc(SNAME[v.style])}</span><h3>${esc(v.title)}</h3>${v.subtitle?`<p class="sub">${esc(v.subtitle)}</p>`:''}${paras.map(p=>p.startsWith('## ')?`<h4>${esc(p.slice(3))}</h4>`:`<p>${esc(p)}</p>`).join('')}</div>`;
+}
+function delta(a,b){const x=r1(b-a);return x>0?`<span class="up">+${fmt(x)}</span>`:x<0?`<span class="dn">${fmt(x)}</span>`:'<span>0</span>'}
+function cmpHTML(v){
+  const A=calc(v.original_scores),B=calc(v.new_scores);
+  const rs=k=>(l=>Object.fromEntries((l||[]).map(s=>[s.id,s.reason])))(k);
+  const ro=rs(v.original_scores),rn=rs(v.new_scores);
+  return `<div class="kpi">
+   <div class="hl"><span>重製稿總分・${esc(B.grade)}</span><b>${fmt(B.total)}</b><i>原稿 ${fmt(A.total)}（${esc(A.grade)}）　${delta(A.total,B.total).replace(/class="(up|dn)"/,'')}</i></div>
+   <div><span>核心行銷得分（滿分 85）</span><b>${fmt(B.core)}</b><i>原稿 ${fmt(A.core)}　${delta(A.core,B.core)}</i></div>
+   <div><span>重點報導門檻</span><b>${B.pass?'達標':'未達'}</b><i>總分≥80 且大學特色≥21</i></div>
+  </div>
+  <p class="legend">每列上條為原稿、下條為重製稿。等級：${esc(B.grade)}，${esc(GDESC[B.grade])}。</p>
+  <div class="bars">${DIM.map((d,k)=>`<div class="bar"><div class="lb"><span>${d.n}（${d.w}%）</span><span>${fmt(A.dims[k])} → ${fmt(B.dims[k])} / ${d.w}　${delta(A.dims[k],B.dims[k])}</span></div><div class="tr"><div style="width:${A.dims[k]/d.w*100}%"></div></div><div class="tr n"><div class="${k===0&&B.dims[0]>=21?'ok':''}" style="width:${B.dims[k]/d.w*100}%"></div></div></div>`).join('')}</div>
+  <div class="scroll"><table><thead><tr><th>指標</th><th class="n">原稿</th><th class="n">重製稿</th><th class="n">差異</th></tr></thead><tbody>
+  ${DIM.map((d,k)=>IND.filter(i=>i.d===k).map(i=>`<tr><td>${i.n}</td><td class="n">${A.m[i.id]??0}</td><td class="n">${B.m[i.id]??0}</td><td class="n">${delta(A.m[i.id]||0,B.m[i.id]||0)}</td></tr>`).join('')+`<tr class="dim"><td>${d.n} 加權</td><td class="n">${fmt(A.dims[k])}</td><td class="n">${fmt(B.dims[k])}</td><td class="n">${delta(A.dims[k],B.dims[k])}</td></tr>`).join('')}
+  </tbody></table></div>
+  <details class="why"><summary>原稿評分理由</summary><ul>${IND.map(i=>`<li><b>${i.n}（${A.m[i.id]??0}）</b>：${esc(ro[i.id])}</li>`).join('')}</ul></details>
+  <details class="why"><summary>重製稿評分理由</summary><ul>${IND.map(i=>`<li><b>${i.n}（${B.m[i.id]??0}）</b>：${esc(rn[i.id])}</li>`).join('')}</ul></details>
+  ${v.limit_note?`<p class="note"><b>資料限制說明：</b>${esc(v.limit_note)}</p>`:''}`;
+}
+function hlHTML(v){
+  return `<div class="hl3">${(v.headlines||[]).map((h,i)=>`<div class="${i===v.chosen?'pick':''}"><strong>${esc(h)}</strong>${i===v.chosen?'<em>採用</em>':''}</div>`).join('')}</div>${v.chosen_reason?`<p class="note"><b>選擇理由：</b>${esc(v.chosen_reason)}</p>`:''}`;
+}
+
+let cur=null,vi=0;
+function render(rec){
+  cur=rec;vi=0;const o=rec.o,p=o.positioning||{},multi=o.versions.length>1;
+  const tabs=multi?`<div class="vtabs">${o.versions.map((v,i)=>`<button type="button" data-v="${i}" aria-pressed="${i===vi}">${SNAME[v.style]}</button>`).join('')}</div>`:'';
+  $('#out').innerHTML=`
+  <nav class="nav"><a href="#s1">重製報導</a><a href="#s2">行銷定位</a><a href="#s3">評量比較</a><a href="#s4">修改建議</a><a href="#s5">候選標題</a><a href="#s6">待查證</a></nav>
+  <section class="sec" id="s1"><h2>1. 完整重製報導<span class="row"><button type="button" id="cpA">複製報導</button><button type="button" id="cpR">複製完整報告</button></span></h2>${tabs}<div id="vArt"></div></section>
+  <section class="sec" id="s2"><h2>2. 核心行銷定位</h2><div class="pos">
+    <div><b>最值得行銷的大學特色</b>${esc(p.feature)}</div><div><b>核心品牌印象</b>${esc(p.brand_image)}</div>
+    <div><b>學生受益／選校理由</b>${esc(p.student_value)}</div><div><b>原有報導主軸判斷</b>${esc(p.original_axis)}</div></div></section>
+  <section class="sec" id="s3"><h2>3. 原稿與重製稿評量比較${multi?'<small id="vLab"></small>':''}</h2>${rec.revised?'<p class="note">首次重製未提升核心行銷得分，已依 STEP 6 自動再修訂。</p>':''}<div id="vCmp"></div></section>
+  <section class="sec" id="s4"><h2>4. 三項最重要的修改建議</h2><div class="sug">${(o.suggestions||[]).slice(0,3).map((s,i)=>`<article><h3>${i+1}. ${esc(s.title)}</h3><dl><dt>原文問題</dt><dd>${esc(s.problem)}</dd><dt>修改方向</dt><dd>${esc(s.direction)}</dd><dt>具體方法</dt><dd>${esc(s.method)}</dd></dl></article>`).join('')}</div></section>
+  <section class="sec" id="s5"><h2>5. 三個候選標題</h2><div id="vHl"></div></section>
+  <section class="sec" id="s6"><h2>6. 待補充及查證事項</h2>${(o.pending||[]).length?`<ol class="pend">${o.pending.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'<p>無。</p>'}<p class="warn">評分屬編輯專業判斷，不代表已證實的招生效果。刊登前所有報導均須經過人工事實及倫理查證。</p></section>`;
+  showV();
+  $('#out').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vi=+b.dataset.v;showV()});
+  $('#cpA').onclick=e=>copy(artText(cur.o.versions[vi]),e.target,'已複製');
+  $('#cpR').onclick=e=>copy(report(cur),e.target,'已複製');
+  if(innerWidth<901)$('#out').scrollIntoView({behavior:'smooth'});
+}
+function showV(){
+  const v=cur.o.versions[vi];
+  $('#vArt').innerHTML=artHTML(v);$('#vCmp').innerHTML=cmpHTML(v);$('#vHl').innerHTML=hlHTML(v);
+  const l=$('#vLab');if(l)l.textContent='目前顯示：'+SNAME[v.style];
+  $('#out').querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===vi));
+}
+async function copy(t,btn,ok){
+  const o=btn.textContent;
+  try{await navigator.clipboard.writeText(t);btn.textContent=ok}catch(e){btn.textContent='無法複製'}
+  setTimeout(()=>btn.textContent=o,1600);
+}
+function report(rec){
+  const o=rec.o,p=o.positioning||{},L=[];
+  o.versions.forEach(v=>{L.push(`【一、完整重製報導｜${SNAME[v.style]}】`,artText(v),'')});
+  L.push('【二、核心行銷定位】',`最值得行銷的大學特色：${p.feature||''}`,`核心品牌印象：${p.brand_image||''}`,`學生受益／選校理由：${p.student_value||''}`,`原有報導主軸判斷：${p.original_axis||''}`,'');
+  L.push('【三、原稿與重製稿評量比較】');
+  o.versions.forEach(v=>{const A=calc(v.original_scores),B=calc(v.new_scores);
+    L.push(`〈${SNAME[v.style]}〉`);
+    IND.forEach(i=>L.push(`${i.n}：${A.m[i.id]??0} → ${B.m[i.id]??0}`));
+    DIM.forEach((d,k)=>L.push(`${d.n}（${d.w}%）：${fmt(A.dims[k])} → ${fmt(B.dims[k])}`));
+    L.push(`核心行銷得分：${fmt(A.core)} → ${fmt(B.core)}`,`總分：${fmt(A.total)}（${A.grade}） → ${fmt(B.total)}（${B.grade}）`,`重點報導門檻：${B.pass?'達標':'未達'}`);
+    if(v.limit_note)L.push('資料限制說明：'+v.limit_note);L.push('')});
+  L.push('【四、三項最重要的修改建議】');(o.suggestions||[]).slice(0,3).forEach((s,i)=>L.push(`${i+1}. ${s.title}`,`原文問題：${s.problem}`,`修改方向：${s.direction}`,`具體方法：${s.method}`,''));
+  L.push('【五、三個候選標題】');o.versions.forEach(v=>{L.push(`〈${SNAME[v.style]}〉`);(v.headlines||[]).forEach((h,i)=>L.push(`${i+1}. ${h}${i===v.chosen?'（採用）':''}`))});L.push('');
+  L.push('【六、待補充及查證事項】');(o.pending||[]).forEach((x,i)=>L.push(`${i+1}. ${x}`));
+  return L.join('\n');
+}
+
+function getH(){try{return JSON.parse(localStorage.getItem('nb-hist')||'[]')}catch(e){return []}}
+function addHist(rec){const h=[rec,...getH().filter(x=>x.id!==rec.id)].slice(0,8);try{localStorage.setItem('nb-hist',JSON.stringify(h))}catch(e){}showHist()}
+function showHist(){
+  const h=getH();$('#histBox').hidden=!h.length;
+  $('#hist').innerHTML=h.map((r,i)=>{const d=new Date(r.id);return `<button type="button" data-h="${i}"><span>${esc(r.o.versions[0].title)}</span><time>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</time></button>`}).join('');
+  $('#hist').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>render(h[+b.dataset.h]));
+}
+showHist();
+}
+</script>
+</body>
+</html>
