@@ -344,7 +344,7 @@ body 規則：段落之間以兩個換行（\\n\\n）分隔。報紙新聞不得
 let sample=null,ctrl=null,busy=false;
 const go=$('#go'),stopB=$('#stop'),status=$('#status');
 const setS=(t,err)=>{status.textContent=t;status.className=err?'err':''};
-(async()=>{sample=await claude.use('sample');if(!sample){setS('此檢視模式無法呼叫 AI，請在 claude.ai 開啟本頁使用。',true);go.disabled=true}})();
+(async()=>{try{sample=window.claude?await window.claude.use('sample'):null}catch(e){sample=null}if(!sample){setS('此頁面目前無法呼叫 AI：AI 評量與重製功能僅能在 claude.ai 開啟本系統時使用。',true);go.disabled=true}})();
 
 function parse(t){
   const a=t.indexOf('{'),b=t.lastIndexOf('}');
