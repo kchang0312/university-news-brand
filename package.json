@@ -1,0 +1,6 @@
+{
+  "name": "university-news-brand",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" }
+}

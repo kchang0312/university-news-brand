@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>大學品牌新聞評量與重製系統</title>
 <meta name="claude:search" content="依「大學品牌行銷新聞AI評量與重製操作手冊 V2.3」運作的網頁工具。使用者貼上新聞初稿、選擇報紙新聞、雜誌報導或雙版本，系統由 AI 進行四構面八指標評分、提出修改建議並重寫完整報導。結果依序呈現重製報導、核心行銷定位、修改前後評分比較、候選標題與待查證事項，可一鍵複製。">
+<meta name="api-base" content="">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -41,6 +42,7 @@ header p{margin:0;color:var(--mut);font-size:14px}
 .in label{font-weight:700;font-size:15px;display:block;margin-bottom:6px}
 .in small{color:var(--mut);font-weight:400;font-size:13px}
 textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);resize:vertical;line-height:1.6}
+#code{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
 #draft{min-height:260px}#extra{min-height:110px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seg input{position:absolute;opacity:0}
@@ -78,6 +80,10 @@ details.sop pre{white-space:pre-wrap;font:13px/1.6 "Noto Sans TC",sans-serif;max
   <div>
     <label for="extra">補充資料 <small>（選填：本校品牌定位、辦學特色及相關成果資料）</small></label>
     <textarea id="extra" placeholder="例如：校級品牌定位、特色課程、具體成果數據、師生人物資料等"></textarea>
+  </div>
+  <div id="codeBox" hidden>
+    <label for="code">存取碼 <small>（向系統管理者索取）</small></label>
+    <input id="code" type="password" autocomplete="off">
   </div>
   <div class="row"><button class="pri" type="submit" id="go">開始評量與重製</button><button type="button" id="stop" hidden>停止</button></div>
   <div id="status" aria-live="polite"></div>
@@ -341,10 +347,18 @@ body 規則：段落之間以兩個換行（\\n\\n）分隔。報紙新聞不得
 嚴格遵守第八章基本限制：不得虛構任何事實、數據、人物、引述或場景；原稿未提供的內容只能列入 pending。評分須誠實，不得因篇幅較長、有小標或為了達標而虛增。`;
 }
 
-let sample=null,ctrl=null,busy=false;
+let sample=null,api=null,ctrl=null,busy=false;
 const go=$('#go'),stopB=$('#stop'),status=$('#status');
 const setS=(t,err)=>{status.textContent=t;status.className=err?'err':''};
-(async()=>{try{sample=window.claude?await window.claude.use('sample'):null}catch(e){sample=null}if(!sample){setS('此頁面目前無法呼叫 AI：AI 評量與重製功能僅能在 claude.ai 開啟本系統時使用。',true);go.disabled=true}})();
+try{$('#code').value=localStorage.getItem('nb-code')||''}catch(e){}
+(async()=>{
+  try{sample=window.claude?await window.claude.use('sample'):null}catch(e){sample=null}
+  if(sample)return;
+  const m=document.querySelector('meta[name=api-base]').content.trim().replace(/\/$/,'');
+  api=location.hostname.endsWith('github.io')?(m||null):'';
+  if(api===null){setS('此頁面目前無法呼叫 AI：尚未設定後端服務。',true);go.disabled=true}
+  else $('#codeBox').hidden=false;
+})();
 
 function parse(t){
   const a=t.indexOf('{'),b=t.lastIndexOf('}');
@@ -360,6 +374,7 @@ function valid(o,st){
 }
 async function ask(msgs,label){
   ctrl=new AbortController();
+  if(!sample)return askApi(msgs,label);
   const res=await sample(msgs,{modelTier:'complex',signal:ctrl.signal,onText:({text})=>{
     setS(text==='Thinking...'||!text?label+'：AI 分析中…':label+'：已產出 '+text.length+' 字元…');
   }});
@@ -367,9 +382,26 @@ async function ask(msgs,label){
   return res.text;
 }
 
+async function askApi(msgs,label){
+  const code=$('#code').value.trim();
+  if(!code){$('#code').focus();throw new Error('請輸入存取碼。')}
+  try{localStorage.setItem('nb-code',code)}catch(e){}
+  setS(label+'：AI 分析中…');
+  const r=await fetch(api+'/api/claude',{method:'POST',headers:{'content-type':'application/json','x-access-code':code},body:JSON.stringify({messages:msgs}),signal:ctrl.signal});
+  if(!r.ok){let m='伺服器錯誤（'+r.status+'）';try{m=(await r.json()).error||m}catch(e){}if(r.status===429)m='使用次數暫時達到上限，請稍後再試。'+m;throw new Error(m)}
+  const rd=r.body.getReader(),dec=new TextDecoder();let t='';
+  for(;;){const {done,value}=await rd.read();if(done)break;t+=dec.decode(value,{stream:true});const k=t.indexOf('\u0000');setS(label+'：已產出 '+(k<0?t.length:k)+' 字元…')}
+  const k=t.indexOf('\u0000[[');
+  if(k<0)throw new Error('連線中斷，請重試。');
+  const tail=t.slice(k+3,t.lastIndexOf(']]'));t=t.slice(0,k);
+  if(tail==='max_tokens')throw new Error('AI 回覆被截斷，請縮短初稿或改用單一體例後重試。');
+  if(tail.startsWith('error:'))throw new Error('AI 服務錯誤：'+tail.slice(6));
+  return t;
+}
+
 $('#f').addEventListener('submit',async ev=>{
   ev.preventDefault();
-  if(busy||!sample)return;
+  if(busy||(!sample&&api===null))return;
   const d=draft.value.trim();if(d.length<30){setS('請先貼上新聞初稿（至少 30 字）。',true);draft.focus();return}
   save();
   const st=style();busy=true;go.disabled=true;stopB.hidden=false;

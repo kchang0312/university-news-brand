@@ -13,14 +13,29 @@
 
 ## 執行環境
 
-本頁透過 claude.ai Artifact 的 `sample` 功能（`claude.use("sample")`）呼叫 Claude，**只能在 claude.ai 的 Artifact 中運作**。
-直接以 GitHub Pages 或本機開啟時，頁面可正常顯示，但 AI 評量與重製功能無法使用。
+系統有兩種呼叫 AI 的方式，頁面會自動判斷：
 
-若要獨立部署，需另建後端（例如以 Anthropic API 金鑰呼叫 Claude 的伺服器或 serverless function），並將 `index.html` 中的 `ask()` 函式改為呼叫該後端。API 金鑰不可放在前端程式碼中。
+1. **claude.ai Artifact**：透過 `claude.use("sample")` 呼叫 Claude，不需金鑰或存取碼。
+2. **Vercel 後端**（`api/claude.js`）：在 Vercel 或 GitHub Pages 開啟時，頁面會顯示「存取碼」欄位，經後端以 Anthropic API 金鑰呼叫 Claude（串流回傳）。API 金鑰只存在 Vercel 環境變數，不會出現在前端。
+
+### 部署到 Vercel
+
+1. 在 Vercel 匯入此 GitHub 儲存庫（Framework Preset 選 Other，不需建置指令）。
+2. 在 Project Settings → Environment Variables 設定：
+   - `ANTHROPIC_API_KEY`（必填）：Anthropic API 金鑰
+   - `ACCESS_CODE`（必填）：使用者需輸入的存取碼
+   - `ANTHROPIC_MODEL`（選填）：預設 `claude-opus-5-5`
+   - `ALLOWED_ORIGINS`（選填）：允許跨網域呼叫的來源，預設 `https://kchang0312.github.io`
+3. 重新部署。Vercel 網址即可直接使用。
+4. 若也要讓 GitHub Pages 版本可用，將 `index.html` 中 `<meta name="api-base" content="">` 的 content 設為 Vercel 網址（例如 `https://university-news-brand.vercel.app`）。
+
+API 使用量依 Anthropic 計費。存取碼請只提供給校內授權人員。
 
 ## 檔案
 
-- `index.html`：完整系統（HTML、CSS、JavaScript 與作業手冊全文皆在同一檔案）
+- `index.html`：完整前端系統（HTML、CSS、JavaScript 與作業手冊全文皆在同一檔案）
+- `api/claude.js`：Vercel Serverless Function，代理呼叫 Anthropic API
+- `vercel.json`、`package.json`：Vercel 設定
 
 ## 注意
 
