@@ -27,7 +27,7 @@
    - `ANTHROPIC_MODEL`（選填）：預設 `claude-opus-5-5`
    - `ALLOWED_ORIGINS`（選填）：允許跨網域呼叫的來源，預設 `https://kchang0312.github.io`
 3. 重新部署。Vercel 網址即可直接使用。
-4. 若也要讓 GitHub Pages 版本可用，將 `index.html` 中 `<meta name="api-base" content="">` 的 content 設為 Vercel 網址（例如 `https://university-news-brand.vercel.app`）。
+4. 若也要讓 GitHub Pages 版本可用，將 `index.html` 中 `<meta name="api-base">` 的 content 設為 Vercel 網址（目前為 `https://university-news-brand.vercel.app`）。
 
 API 使用量依 Anthropic 計費。存取碼請只提供給校內授權人員。
 
